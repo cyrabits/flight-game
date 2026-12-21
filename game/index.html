@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset=utf-8><title>Azure Vale Flight</title><style>body{margin:0;background:#07131f;overflow:hidden;font-family:system-ui}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id=c width=1280 height=720></canvas><script>
+const x=c.getContext('2d');let W=1280,H=720,t=0,px=0,py=0,alt=420,spd=118,hdg=42,score=0,rings=0,msg='Fly through the golden rings',keys={},scene=new URLSearchParams(location.search).get('shot')||'';
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let mouse={x:640,y:360};addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*W;mouse.y=e.clientY/innerHeight*H});
+if(scene=='2'){alt=260;spd=142;hdg=87;score=2400;rings=4;msg='Ring cleared! +600'}
+if(scene=='3'){alt=95;spd=86;hdg=12;score=4800;rings=8;msg='Final approach — line up the runway'}
+if(scene=='4'){alt=640;spd=165;hdg=213;score=7200;rings=12;msg='Sunset circuit complete'}
+function poly(p,col){x.fillStyle=col;x.beginPath();x.moveTo(p[0][0],p[0][1]);p.slice(1).forEach(q=>x.lineTo(q[0],q[1]));x.closePath();x.fill()}
+function draw(){
+ t+=.016; if(!scene){ if(keys.a||keys.arrowleft)px-=3; if(keys.d||keys.arrowright)px+=3; if(keys.w||keys.arrowup)alt+=2; if(keys.s||keys.arrowdown)alt-=2; if(keys.shift)spd=Math.min(190,spd+.4); if(keys.control)spd=Math.max(60,spd-.4); hdg=(hdg+px*.002+360)%360; alt=Math.max(40,Math.min(900,alt)); }
+ let sunset=scene=='4';
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,sunset?'#2b2a5e':'#79c7ee');g.addColorStop(.55,sunset?'#e98a5b':'#cfeef7');g.addColorStop(.56,sunset?'#496b4a':'#79b96a');g.addColorStop(1,'#2e6b3e');x.fillStyle=g;x.fillRect(0,0,W,H);
+ // sun clouds mountains
+ x.fillStyle=sunset?'#ffd27a':'#fff6c9';x.beginPath();x.arc(1060,120,52,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<9;i++){let cx=(i*190-(t*18+i*37)%1400+1400)%1400-60,cy=70+(i%3)*55;x.beginPath();x.ellipse(cx,cy,75,24,0,0,7);x.ellipse(cx+45,cy+8,55,19,0,0,7);x.fill()}
+ for(let i=0;i<7;i++){let bx=i*210-80;poly([[bx,405],[bx+130,210+(i%2)*45],[bx+275,405]],i%2?'#5d7f78':'#486f74');poly([[bx+92,258+(i%2)*45],[bx+130,210+(i%2)*45],[bx+168,258+(i%2)*45]],'#eef7f2')}
+ // fields river runway perspective
+ for(let i=0;i<12;i++){let y=405+i*i*2.2;x.fillStyle=i%2?'rgba(255,225,120,.22)':'rgba(20,90,40,.18)';x.fillRect(0,y,W,18+i*3)}
+ poly([[560,720],[735,720],[675,405],[625,405]],'#3d4752');poly([[635,720],[655,720],[650,405],[642,405]],'#fff');
+ for(let i=0;i<8;i++){let y=430+i*38,w=8+i*5;x.fillStyle='#fff';x.fillRect(642-w/2,y,w,5+i)}
+ x.strokeStyle='#53b7d9';x.lineWidth=26;x.beginPath();x.moveTo(90,720);x.bezierCurveTo(260,560,180,500,390,405);x.stroke();
+ // trees/houses
+ for(let i=0;i<45;i++){let tx=(i*173)%1280,ty=430+(i*67)%260,s=8+(ty-420)/14;x.fillStyle='#245c32';x.beginPath();x.arc(tx,ty,s,0,7);x.fill();x.fillStyle='#6b4423';x.fillRect(tx-2,ty+s-2,4,10)}
+ for(let i=0;i<8;i++){let hx=90+i*145,hy=500+(i%3)*55;x.fillStyle='#f2e3c6';x.fillRect(hx,hy,44,30);poly([[hx-5,hy],[hx+22,hy-24],[hx+49,hy]],'#b5523c')}
+ // rings
+ for(let i=0;i<3;i++){let rx=640+Math.sin(t*.7+i)*210-px*.4,ry=255+i*55,rr=72-i*15;x.strokeStyle=i?'rgba(255,190,40,.75)':'#ffbf2e';x.lineWidth=13-i*3;x.beginPath();x.arc(rx,ry,rr,0,7);x.stroke();x.strokeStyle='#fff2b0';x.lineWidth=3;x.beginPath();x.arc(rx,ry,rr-8,0,7);x.stroke()}
+ // aircraft chase view
+ let ax=640+px*.25,ay=505-(alt-420)*.12+Math.sin(t*2)*5,bank=px*.01;
+ x.save();x.translate(ax,ay);x.rotate(bank);
+ poly([[-230,42],[-55,-8],[55,-8],[230,42],[180,62],[45,28],[-45,28],[-180,62]],'#e8eef2'); // wings
+ poly([[-28,-105],[28,-105],[48,55],[22,92],[-22,92],[-48,55]],'#f7fafc'); // fuselage
+ poly([[-22,-92],[22,-92],[30,-45],[-30,-45]],'#18384f'); // canopy
+ poly([[-95,82],[-18,58],[18,58],[95,82],[70,100],[-70,100]],'#d9534f');
+ x.fillStyle='#d9534f';x.fillRect(-8,-132,16,48);poly([[-8,-132],[52,-112],[-8,-96]],'#d9534f');
+ x.fillStyle='#ffcf4d';x.beginPath();x.arc(-205,48,9,0,7);x.arc(205,48,9,0,7);x.fill();
+ x.restore();
+ // HUD
+ x.fillStyle='rgba(4,24,38,.78)';x.fillRect(24,24,390,118);x.strokeStyle='#7ee0ff';x.strokeRect(24,24,390,118);
+ x.fillStyle='#dff7ff';x.font='bold 28px system-ui';x.fillText('AZURE VALE FLIGHT',42,62);x.font='22px monospace';
+ x.fillText(`ALT ${Math.round(alt)} m   SPD ${Math.round(spd)} kt`,42,98);x.fillText(`HDG ${String(Math.round(hdg)).padStart(3,'0')}°  RINGS ${rings}/12`,42,128);
+ x.fillStyle='rgba(4,24,38,.78)';x.fillRect(900,24,356,84);x.strokeRect(900,24,356,84);x.fillStyle='#ffe08a';x.font='bold 26px system-ui';x.fillText('SCORE '+score,924,62);x.font='18px system-ui';x.fillStyle='#fff';x.fillText(msg,924,90);
+ // instruments
+ for(let i=0;i<3;i++){let cx=1120+i*58,cy=640;x.fillStyle='#102b3d';x.beginPath();x.arc(cx,cy,27,0,7);x.fill();x.strokeStyle='#9fe8ff';x.stroke();x.strokeStyle='#ffcf4d';x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(t+i)*19,cy+Math.sin(t+i)*19);x.stroke()}
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(24,664,620,38);x.fillStyle='#fff';x.font='19px system-ui';x.fillText('A/D bank · W/S climb · Shift throttle · Mouse steer · P pause',42,689);
+ requestAnimationFrame(draw)}
+draw();
+</script></body></html>
